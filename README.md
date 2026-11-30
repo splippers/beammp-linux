@@ -1,6 +1,6 @@
 # beammp-linux
 
-[![build](https://github.com/slippers/beammp-linux/actions/workflows/build.yml/badge.svg)](https://github.com/slippers/beammp-linux/actions/workflows/build.yml)
+[![build](https://github.com/splippers/beammp-linux/actions/workflows/build.yml/badge.svg)](https://github.com/splippers/beammp-linux/actions/workflows/build.yml)
 
 Native Linux build recipe and helpers for the [BeamMP](https://beammp.com) client
 launcher for **BeamNG.drive**.
@@ -23,7 +23,8 @@ desktop-entry installer.
 
 ## Requirements
 
-- A Debian/Ubuntu-style distro (tested on **Ubuntu 26.04**).
+- A Debian/Ubuntu-style distro with GCC 13 or newer: **Ubuntu 24.04** or later.
+  Ubuntu 22.04 cannot build it, because upstream uses `std::format`.
 - Build dependencies:
 
   ```bash
@@ -38,7 +39,7 @@ desktop-entry installer.
 ## Quick start
 
 ```bash
-git clone https://github.com/slippers/beammp-linux.git
+git clone https://github.com/splippers/beammp-linux.git
 cd beammp-linux
 
 ./update-beammp.sh      # builds and installs ~/beammp-launcher/BeamMP-Launcher

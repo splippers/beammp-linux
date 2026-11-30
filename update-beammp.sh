@@ -19,8 +19,11 @@ INSTALL_DIR="$HOME/beammp-launcher"
 HTTPLIB_VERSION="v0.26.0"   # bump if a future launcher requires a newer cpp-httplib
 
 echo "==> Looking up the latest BeamMP-Launcher release"
-TAG="$(curl -fsSL https://api.github.com/repos/BeamMP/BeamMP-Launcher/releases/latest \
-        | grep -m1 '"tag_name"' | cut -d'"' -f4)"
+# Follow the web "latest release" redirect: unlike api.github.com it is not
+# subject to the anonymous rate limit (which returns 403 on shared CI runners).
+TAG="$(curl -fsSL --retry 3 -o /dev/null -w '%{url_effective}' \
+        https://github.com/BeamMP/BeamMP-Launcher/releases/latest)"
+case "$TAG" in */releases/tag/*) TAG="${TAG##*/}" ;; *) TAG="" ;; esac
 [ -n "$TAG" ] || { echo "Could not determine latest release tag" >&2; exit 1; }
 echo "    Latest release: $TAG"
 
@@ -53,11 +56,14 @@ EOF
 # Debian's libcpp-httplib-dev has no CMake config and ships a decl-only header
 # built with extra feature macros; use our own header and link the target so
 # its include directory is picked up on the UNIX link line.
-if ! grep -q "httplib::httplib" "$SRC_DIR/CMakeLists.txt"; then
-    sed -i \
-      's|ZLIB::ZLIB OpenSSL::SSL OpenSSL::Crypto CURL::libcurl|ZLIB::ZLIB OpenSSL::SSL OpenSSL::Crypto httplib::httplib CURL::libcurl|' \
-      "$SRC_DIR/CMakeLists.txt"
-fi
+# Only the UNIX link line has "OpenSSL::Crypto CURL::libcurl" side by side, and
+# the replacement breaks that match, so this is safe to run repeatedly. (Don't
+# test for "httplib::httplib" anywhere in the file: the Windows line has it.)
+sed -i \
+  's|OpenSSL::Crypto CURL::libcurl|OpenSSL::Crypto httplib::httplib CURL::libcurl|' \
+  "$SRC_DIR/CMakeLists.txt"
+grep -q 'OpenSSL::Crypto httplib::httplib CURL::libcurl' "$SRC_DIR/CMakeLists.txt" \
+    || { echo "Could not patch the UNIX link line: upstream CMakeLists.txt changed" >&2; exit 1; }
 
 echo "==> Configuring and building (Debug, per upstream guidance)"
 rm -rf "$SRC_DIR/bin"
